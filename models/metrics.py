@@ -153,6 +153,12 @@ def evaluate_predictions(scores: np.ndarray,
             if len(e_tar) > 0 and len(e_non) > 0:
                 e_eer, _ = compute_eer(e_tar, e_non)
                 per_emo_dict[emo] = e_eer
+            elif len(e_tar) > 0 and len(non_scores) > 0:
+                # When target spoof trials for this emotion are absent in the test set (e.g. 'sad'
+                # in EmoFake unseen test set, where all unseen S3-S7 spoofs originate from Sad speech),
+                # evaluate bona fide speech of this emotion against the unseen spoof attack pool.
+                e_eer, _ = compute_eer(e_tar, non_scores)
+                per_emo_dict[emo] = e_eer
         results["per_emotion"] = per_emo_dict
         if len(per_emo_dict) > 0:
             results["emotion_stats"] = compute_emotion_metrics(per_emo_dict)

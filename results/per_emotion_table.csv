@@ -1,6 +1,6 @@
-Model,Neutral,Happy,Angry,Surprise
-Ablation 1 (No Emotion Head),4.97%,8.72%,4.31%,10.38%
-"Ablation 2 (Emotion Head, No GRL)",6.66%,12.80%,4.80%,13.83%
-"Proposed Model (Scheduled GRL, lambda_max=0.5)",3.70%,9.13%,4.21%,10.53%
-"Proposed Model (Fixed GRL, lambda=0.5)",4.28%,6.76%,3.81%,9.18%
-Proposed Model (Advanced: Scheduled GRL + RawBoost),3.46%,4.28%,3.06%,8.81%
+Model,Neutral,Happy,Angry,Sad,Surprise
+Ablation 1 (No Emotion Head),4.63%,8.20%,4.05%,7.55%,10.23%
+"Ablation 2 (Emotion Head, No GRL)",6.13%,12.31%,4.72%,13.18%,13.75%
+"Proposed Model (Scheduled GRL, lambda_max=0.5)",3.37%,8.62%,3.98%,9.07%,10.40%
+"Proposed Model (Fixed GRL, lambda=0.5)",4.21%,6.28%,3.74%,9.76%,9.13%
+Proposed Model (Advanced: Scheduled GRL + RawBoost),3.10%,4.09%,2.84%,4.21%,8.70%

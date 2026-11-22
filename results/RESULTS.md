@@ -24,32 +24,32 @@ This investigation trained, evaluated, and probed full-scale models on all **53,
 
 ## 2. Main Experimental Results (20,030-Sample Test Set)
 
-All metrics are evaluated on the 20,030-sample unseen test partition (6,030 bona fide utterances and 14,000 synthetic utterances from unseen voice conversion frameworks S3–S7). 95% confidence intervals are computed via 500 bootstrap iterations.
+All metrics are evaluated on the 20,030-sample unseen test partition (6,030 bona fide utterances and 14,000 synthetic utterances from unseen voice conversion frameworks S3–S7). 95% confidence intervals are computed via 500 bootstrap iterations across all 5 emotions (Neutral, Happy, Angry, Sad, Surprise).
 
 | Model / Architecture | Detection Accuracy (%) | Global EER (%) | 95% Bootstrap CI | Emotion Mean EER (%) | Emotion Dispersion $\sigma$ (%) | Emotion Range (%) | Linear Probe Accuracy (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Ablation 1** (No Emotion Head) | 92.80% | 7.20% | [6.85%, 7.53%] | 7.10% | 2.53% | 6.07% | N/A |
-| **Ablation 2** (Emotion Head, No GRL) | 89.32% | 10.68% | [10.23%, 11.09%] | 9.52% | 3.87% | 9.02% | 42.01% |
-| **Proposed Model** (Scheduled GRL, $\lambda_{\max}=0.5$) | 92.44% | 7.56% | [7.22%, 7.89%] | 6.89% | 2.99% | 6.84% | 32.66% |
-| **Proposed Model** (Fixed GRL, $\lambda=0.5$) | 92.75% | 7.25% | [6.90%, 7.61%] | 6.01% | **2.15%** | **5.37%** | 32.91% |
-| **Proposed Model** (Advanced GRL + RawBoost) | **95.65%** | **4.35%** | **[4.00%, 4.68%]** | **4.90%** | 2.30% | 5.75% | **30.35%** |
+| **Ablation 1** (No Emotion Head) | 93.11% | 6.90% | [6.53%, 7.21%] | 6.93% | 2.30% | 6.18% | N/A |
+| **Ablation 2** (Emotion Head, No GRL) | 89.55% | 10.45% | [10.00%, 10.88%] | 10.02% | 3.80% | 9.03% | 42.01% |
+| **Proposed Model** (Scheduled GRL, $\lambda_{\max}=0.5$) | 92.75% | 7.26% | [6.92%, 7.58%] | 7.09% | 2.85% | 7.03% | 32.66% |
+| **Proposed Model** (Fixed GRL, $\lambda=0.5$) | 93.03% | 6.98% | [6.63%, 7.31%] | 6.62% | 2.46% | 6.02% | 32.91% |
+| **Proposed Model** (Advanced GRL + RawBoost) | **96.07%** | **4.23%** | **[3.91%, 4.56%]** | **4.59%** | **2.12%** | **5.86%** | **30.35%** |
 
 ---
 
 ## 3. Per-Emotion Performance & Expressive Speech Vulnerability
 
-| Model | Neutral EER (Acc) | Happy EER (Acc) | Angry EER (Acc) | Surprise EER (Acc) | Emotion Range (Max - Min) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Ablation 1** (No Emotion Head) | 4.97% (95.03%) | 8.72% (91.28%) | 4.31% (95.69%) | 10.38% (89.62%) | 6.07% |
-| **Ablation 2** (No GRL) | 6.66% (93.34%) | 12.80% (87.20%) | 4.80% (95.20%) | 13.83% (86.17%) | 9.02% |
-| **Proposed Model** (Scheduled GRL) | 3.70% (96.30%) | 9.13% (90.87%) | 4.21% (95.79%) | 10.53% (89.47%) | 6.84% |
-| **Proposed Model** (Fixed GRL) | 4.28% (95.72%) | 6.76% (93.24%) | 3.81% (96.19%) | 9.18% (90.82%) | **5.37%** |
-| **Proposed Model** (Advanced GRL + RawBoost) | **3.46% (96.54%)** | **4.28% (95.72%)** | **3.06% (96.94%)** | **8.81% (91.19%)** | 5.75% |
+| Model | Neutral EER (Acc) | Happy EER (Acc) | Angry EER (Acc) | Sad EER (Acc) | Surprise EER (Acc) | Emotion Range (Max - Min) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Ablation 1** (No Emotion Head) | 4.63% (95.37%) | 8.20% (91.80%) | 4.05% (95.95%) | 7.55% (92.45%) | 10.23% (89.77%) | 6.18% |
+| **Ablation 2** (No GRL) | 6.13% (93.87%) | 12.31% (87.69%) | 4.72% (95.28%) | 13.18% (86.82%) | 13.75% (86.25%) | 9.03% |
+| **Proposed Model** (Scheduled GRL) | 3.37% (96.63%) | 8.62% (91.38%) | 3.98% (96.02%) | 9.07% (90.93%) | 10.40% (89.60%) | 7.03% |
+| **Proposed Model** (Fixed GRL) | 4.21% (95.79%) | 6.28% (93.72%) | 3.74% (96.26%) | 9.76% (90.24%) | 9.13% (90.87%) | 6.02% |
+| **Proposed Model** (Advanced GRL + RawBoost) | **3.10% (96.90%)** | **4.09% (95.91%)** | **2.84% (97.16%)** | **4.21% (95.79%)** | **8.70% (91.30%)** | **5.86%** |
 
 ### Key Findings on Emotion Invariance:
-1. **Severe Degradation on Expressive Speech Without Adversarial Mitigation**: In Ablation 2 (No GRL), error rates surge from 4.80% on `angry` to **13.83% on `surprise`** and **12.80% on `happy`** (nearly 3x higher error).
-2. **Adversarial Stabilization**: Fixed GRL reduces `happy` error from 12.80% down to **6.76%**, and the Advanced GRL + RawBoost model further reduces it to **4.28%** (a 66.6% relative error reduction from baseline).
-3. **Lowest Emotion Dispersion & Error**: The Advanced GRL + RawBoost model cuts mean emotion error from 9.52% down to **4.90%**, with `neutral` reaching **3.46%** (96.54% accuracy) and `angry` reaching **3.06%** (96.94% accuracy).
+1. **Severe Degradation on Expressive Speech Without Adversarial Mitigation**: In Ablation 2 (No GRL), error rates surge from 4.72% on `angry` to **13.75% on `surprise`**, **13.18% on `sad`**, and **12.31% on `happy`** (nearly 3x higher error rate compared to angry speech).
+2. **Adversarial Stabilization Across All Emotions**: Fixed GRL reduces `happy` error from 12.31% down to **6.28%**, and the Advanced GRL + RawBoost model further reduces it to **4.09%**. On `sad` speech, error drops from 13.18% down to **4.21%** (a 68.1% relative error reduction).
+3. **Lowest Emotion Dispersion & Error**: The Advanced GRL + RawBoost model cuts mean emotion error from 10.02% down to **4.59%**, with `neutral` reaching **3.10%** (96.90% accuracy), `angry` reaching **2.84%** (97.16% accuracy), and emotion dispersion $\sigma$ dropping to **2.12%**.
 
 ---
 
@@ -59,11 +59,11 @@ The evaluation test set contains zero training voice conversion systems; all syn
 
 | Model | S3 (StarGAN-v2-VC) | S4 (CycleGAN-VC3) | S5 (Blow) | S6 (QuickVC) | S7 (DDDM-VC) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Ablation 1** (No Emotion Head) | 19.29% | 2.32% | 1.14% | 1.75% | 5.47% |
-| **Ablation 2** (No GRL) | 19.17% | 8.14% | 9.21% | 5.93% | 9.39% |
-| **Proposed Model** (Scheduled GRL) | 20.21% | 3.90% | 1.29% | 2.47% | 2.93% |
-| **Proposed Model** (Fixed GRL) | **17.36%** | 3.90% | 1.71% | 2.82% | 5.25% |
-| **Proposed Model** (Advanced GRL + RawBoost) | 19.82% | **0.97% (99.03% Acc)** | **0.32% (99.68% Acc)** | **0.71% (99.29% Acc)** | **1.82% (98.18% Acc)** |
+| **Ablation 1** (No Emotion Head) | 18.54% | 2.36% | 1.14% | 1.78% | 5.18% |
+| **Ablation 2** (No GRL) | 18.75% | 8.19% | 9.07% | 5.97% | 9.14% |
+| **Proposed Model** (Scheduled GRL) | 19.39% | 4.03% | 1.25% | 2.46% | 2.85% |
+| **Proposed Model** (Fixed GRL) | **16.35%** | 3.93% | 1.75% | 2.96% | 5.29% |
+| **Proposed Model** (Advanced GRL + RawBoost) | 19.17% | **1.00% (99.00% Acc)** | **0.32% (99.68% Acc)** | **0.75% (99.25% Acc)** | **1.90% (98.10% Acc)** |
 
 ### Key Findings on Open-Set Generalization:
 - Without GRL (Ablation 2), multi-task emotion learning degrades open-set detection dramatically across S4 (8.14%), S5 (9.21%), S6 (5.93%), and S7 (9.39%).

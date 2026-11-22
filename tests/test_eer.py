@@ -50,14 +50,15 @@ def test_emotion_metrics_formula():
 
 
 def test_evaluate_predictions_aggregation():
-    scores = np.array([2.0, 1.5, -1.0, -2.0, 3.0, -0.5])
-    spoof_labels = np.array([1, 1, 0, 0, 1, 0])
-    emotions = ["neutral", "happy", "neutral", "happy", "angry", "angry"]
-    systems = ["-", "-", "S1", "S1", "-", "S2"]
+    scores = np.array([2.0, 1.5, -1.0, -2.0, 3.0, -0.5, 2.5])
+    spoof_labels = np.array([1, 1, 0, 0, 1, 0, 1])
+    emotions = ["neutral", "happy", "neutral", "happy", "angry", "angry", "sad"]
+    systems = ["-", "-", "S1", "S1", "-", "S2", "-"]
     
     res = evaluate_predictions(scores, spoof_labels, emotions, systems)
     assert "global_eer" in res
     assert "per_emotion" in res
+    assert "sad" in res["per_emotion"]
     assert "per_system" in res
     assert "emotion_stats" in res
     assert "S1" in res["per_system"]
