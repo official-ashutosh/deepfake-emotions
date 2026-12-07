@@ -81,22 +81,26 @@ def plot_per_emotion_eer_bar(results_dict: Dict[str, Dict[str, float]], output_p
     x = np.arange(len(emotions))
     width = 0.8 / len(model_names)
 
-    fig, ax = plt.subplots(figsize=(10, 6))
-    colors = ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f"]
+    fig, ax = plt.subplots(figsize=(max(10, 1.4 * len(model_names)), 6))
+    colors = [
+        "#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f",
+        "#edc948", "#b07aa1", "#ff9da7", "#9c755f", "#bab0ac"
+    ]
 
     for i, model in enumerate(model_names):
         eers = [results_dict[model].get(e, 0.0) for e in emotions]
         offset = (i - len(model_names) / 2.0 + 0.5) * width
-        rects = ax.bar(x + offset, eers, width, label=model, color=colors[i % len(colors)], alpha=0.85)
+        ax.bar(x + offset, eers, width, label=model, color=colors[i % len(colors)], alpha=0.88)
 
     ax.set_ylabel("Equal Error Rate (%)", fontsize=12, fontweight="bold")
     ax.set_title("Per-Emotion Audio Spoof Detection EER Comparison", fontsize=14, fontweight="bold")
     ax.set_xticks(x)
     ax.set_xticklabels([e.capitalize() for e in emotions], fontsize=11)
-    ax.legend(frameon=True, fontsize=11)
+    ax.legend(frameon=True, fontsize=9, ncol=2 if len(model_names) > 5 else 1)
     ax.grid(axis="y", linestyle="--", alpha=0.7)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout()
     fig.savefig(output_path, dpi=300)
     plt.close(fig)
     print(f"Saved Per-Emotion EER bar chart to {output_path}")
@@ -156,3 +160,91 @@ def plot_confusion_matrix_heatmap(cm: np.ndarray, class_names: List[str], title:
     fig.savefig(output_path, dpi=300)
     plt.close(fig)
     print(f"Saved confusion matrix to {output_path}")
+
+
+def plot_baseline_comparison_bars(records: List[Dict[str, float]], output_path: Path):
+    """
+    Side-by-side comparison of Global EER (%) and Emotion Dispersion sigma (%)
+    across baseline paper models (Zhao et al., EmoFake) and proposed models.
+    Each item in records: {'label': str, 'global_eer': float, 'emotion_sigma': float, 'group': 'baseline'|'proposed'}
+    """
+    if not records:
+        return
+
+    labels = [r["label"] for r in records]
+    global_eers = [r["global_eer"] for r in records]
+    sigmas = [r["emotion_sigma"] for r in records]
+    colors = ["#c44e52" if r.get("group") == "baseline" else "#2b7bba" for r in records]
+
+    y = np.arange(len(labels))
+    fig, axes = plt.subplots(1, 2, figsize=(15, max(5, 0.65 * len(labels))), sharey=True)
+
+    # Panel A: Global EER (%)
+    bars_eer = axes[0].barh(y, global_eers, color=colors, alpha=0.88, edgecolor="black", linewidth=0.5)
+    axes[0].set_yticks(y)
+    axes[0].set_yticklabels(labels, fontsize=10)
+    axes[0].invert_yaxis()
+    axes[0].set_xlabel("Global EER (%) - Lower is Better", fontsize=11, fontweight="bold")
+    axes[0].set_title("Global Spoof Detection EER vs. Baseline Paper", fontsize=12, fontweight="bold")
+    axes[0].grid(axis="x", linestyle="--", alpha=0.6)
+    for bar, val in zip(bars_eer, global_eers):
+        axes[0].text(val + 0.4, bar.get_y() + bar.get_height() / 2, f"{val:.2f}%", va="center", fontsize=9)
+
+    # Panel B: Emotion Dispersion Sigma (%)
+    bars_sig = axes[1].barh(y, sigmas, color=colors, alpha=0.88, edgecolor="black", linewidth=0.5)
+    axes[1].set_xlabel(r"Emotion Dispersion $\sigma$ (%) - Lower is More Invariant", fontsize=11, fontweight="bold")
+    axes[1].set_title("Cross-Emotion Stability vs. Baseline Paper", fontsize=12, fontweight="bold")
+    axes[1].grid(axis="x", linestyle="--", alpha=0.6)
+    for bar, val in zip(bars_sig, sigmas):
+        axes[1].text(val + 0.25, bar.get_y() + bar.get_height() / 2, f"{val:.2f}%", va="center", fontsize=9)
+
+    from matplotlib.patches import Patch
+    legend_handles = [
+        Patch(facecolor="#c44e52", edgecolor="black", label="Baseline Paper Models (Zhao et al., EmoFake)"),
+        Patch(facecolor="#2b7bba", edgecolor="black", label="Our Models (Ablations & Proposed GRL)")
+    ]
+    fig.legend(handles=legend_handles, loc="upper center", ncol=2, frameon=True, fontsize=10, bbox_to_anchor=(0.5, 1.02))
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout(rect=[0, 0, 1, 0.94])
+    fig.savefig(output_path, dpi=300, bbox_inches="tight")
+    plt.close(fig)
+    print(f"Saved Baseline Comparison chart to {output_path}")
+
+
+def plot_per_system_comparison_bar(results_dict: Dict[str, Dict[str, float]], output_path: Path):
+    """
+    Grouped bar chart comparing open-set unseen voice conversion EER (S3-S7)
+    across baseline paper models and proposed models.
+    """
+    if not results_dict:
+        return
+
+    systems = ["S3", "S4", "S5", "S6", "S7"]
+    model_names = list(results_dict.keys())
+    x = np.arange(len(systems))
+    width = 0.82 / len(model_names)
+
+    fig, ax = plt.subplots(figsize=(max(11, 1.4 * len(model_names)), 6))
+    colors = [
+        "#c44e52", "#dd8452", "#da8bc3", "#8c8c8c",
+        "#4c72b0", "#55a868", "#8172b3", "#64b5cd"
+    ]
+
+    for i, model in enumerate(model_names):
+        eers = [results_dict[model].get(s, 0.0) for s in systems]
+        offset = (i - len(model_names) / 2.0 + 0.5) * width
+        ax.bar(x + offset, eers, width, label=model, color=colors[i % len(colors)], alpha=0.88)
+
+    ax.set_ylabel("Equal Error Rate (%)", fontsize=12, fontweight="bold")
+    ax.set_title("Open-Set Generalization Across Unseen EVC Systems (S3-S7)", fontsize=14, fontweight="bold")
+    ax.set_xticks(x)
+    ax.set_xticklabels(systems, fontsize=11)
+    ax.legend(frameon=True, fontsize=9, ncol=2 if len(model_names) > 4 else 1)
+    ax.grid(axis="y", linestyle="--", alpha=0.7)
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=300)
+    plt.close(fig)
+    print(f"Saved Per-System EER comparison chart to {output_path}")

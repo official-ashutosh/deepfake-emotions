@@ -7,6 +7,7 @@ Supported architectures:
 - 'rawnet2': RawNet2 waveform baseline
 """
 
+import copy
 from typing import Any, Dict
 import torch
 import torch.nn as nn
@@ -47,22 +48,32 @@ def create_model(model_name: str, config: Dict[str, Any], device: torch.device) 
             lambda_val=m_cfg.get("lambda_val", 1.0),
             num_emotions=m_cfg.get("num_emotions", 5)
         )
-    elif model_name in ["aasist", "clovaai_aasist"]:
-        # Standard AASIST baseline
-        default_aasist_cfg = {
-            "nb_samp": 64600,
-            "first_conv": 128,
-            "filts": [70, [1, 32], [32, 32], [32, 64], [64, 64]],
-            "gat_dims": [64, 32],
-            "pool_ratios": [0.5, 0.7, 0.5, 0.5],
-            "temperatures": [2.0, 2.0, 100.0, 100.0]
-        }
-        m_cfg = config.get("model_config") or default_aasist_cfg
+    elif model_name in ["aasist", "clovaai_aasist", "aasist_l", "aasist-l"]:
+        # Standard AASIST or lightweight AASIST-L baseline
+        if model_name in ["aasist_l", "aasist-l"]:
+            default_aasist_cfg = {
+                "nb_samp": 64600,
+                "first_conv": 128,
+                "filts": [70, [1, 32], [32, 32], [32, 24], [24, 24]],
+                "gat_dims": [24, 32],
+                "pool_ratios": [0.4, 0.5, 0.7, 0.5],
+                "temperatures": [2.0, 2.0, 100.0, 100.0]
+            }
+        else:
+            default_aasist_cfg = {
+                "nb_samp": 64600,
+                "first_conv": 128,
+                "filts": [70, [1, 32], [32, 32], [32, 64], [64, 64]],
+                "gat_dims": [64, 32],
+                "pool_ratios": [0.5, 0.7, 0.5, 0.5],
+                "temperatures": [2.0, 2.0, 100.0, 100.0]
+            }
+        m_cfg = copy.deepcopy(config.get("model_config") or default_aasist_cfg)
         model = AASISTModel(m_cfg)
         pretrained_path = config.get("pretrained_weights", None)
         if pretrained_path and Path(pretrained_path).exists():
             print(f"Loading official AASIST pretrained weights from {pretrained_path}...")
-            state = torch.load(pretrained_path, map_location="cpu")
+            state = torch.load(pretrained_path, map_location="cpu", weights_only=False)
             model.load_state_dict(state)
             print("Loaded AASIST pretrained weights successfully.")
     elif model_name in ["rawnet2", "rawnet"]:
@@ -77,7 +88,7 @@ def create_model(model_name: str, config: Dict[str, Any], device: torch.device) 
             "nb_gru_layer": 3,
             "nb_classes": 2
         }
-        m_cfg = config.get("model_config") or default_rawnet_cfg
+        m_cfg = copy.deepcopy(config.get("model_config") or default_rawnet_cfg)
         model = RawNet2Model(m_cfg)
     else:
         raise ValueError(f"Unknown architecture: {model_name}")

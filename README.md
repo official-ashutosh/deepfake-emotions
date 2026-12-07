@@ -294,6 +294,11 @@ python eval.py --checkpoint runs/proposed_grl_scheduled/best.pt --manifest data/
 python probe.py --checkpoint runs/proposed_grl_scheduled/best.pt --manifest data/manifest_emofake.csv --train-split train --test-split test
 ```
 
+### 5. Generate Comparison Against EmoFake Baseline Paper (Zhao et al., 2024)
+```bash
+python scripts/compare_baseline_paper.py
+```
+
 ---
 
 ## 11. References

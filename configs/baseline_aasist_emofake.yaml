@@ -1,0 +1,22 @@
+# Config: Baseline AASIST (clovaai/aasist) retrained on Full EmoFake (S1-S2)
+architecture: aasist
+seed: 42
+output_dir: runs/baseline_aasist_emofake
+
+data:
+  manifest_path: data/manifest_emofake.csv
+  balanced_batch: false
+  aug_noise: false
+  aug_gain: false
+  aug_codec: false
+
+train:
+  phase: phase1
+  epochs: 15
+  batch_size: 16
+  lr: 0.0001
+  weight_decay: 0.0001
+  schedule_lambda: false
+  lambda_max: 0.0
+  patience: 6
+  warmup_epochs: 2
