@@ -1,0 +1,8 @@
+Model,S3,S4,S5,S6,S7
+Baseline Paper: AASIST (ASVspoof19 Zero-Shot),33.43%,12.61%,6.50%,12.36%,3.25%
+Baseline Paper: AASIST-L (ASVspoof19 Zero-Shot),32.50%,10.03%,7.32%,9.72%,3.10%
+Ablation 1 (No Emotion Head),18.54%,2.36%,1.14%,1.78%,5.18%
+"Ablation 2 (Emotion Head, No GRL)",18.75%,8.19%,9.07%,5.97%,9.14%
+"Proposed (Scheduled GRL, lambda_max=0.5)",19.39%,4.03%,1.25%,2.46%,2.85%
+"Proposed (Fixed GRL, lambda=0.5)",16.35%,3.93%,1.75%,2.96%,5.29%
+Proposed (Advanced: GRL + RawBoost),19.17%,1.00%,0.32%,0.75%,1.90%

@@ -1,0 +1,8 @@
+Model,Neutral,Happy,Angry,Sad,Surprise,Range
+Baseline Paper: AASIST (ASVspoof19 Zero-Shot),13.98%,21.58%,15.90%,12.95%,14.64%,8.63%
+Baseline Paper: AASIST-L (ASVspoof19 Zero-Shot),13.13%,19.25%,14.25%,10.91%,15.03%,8.34%
+Ablation 1 (No Emotion Head),4.63%,8.20%,4.05%,7.55%,10.23%,6.18%
+"Ablation 2 (Emotion Head, No GRL)",6.13%,12.31%,4.72%,13.18%,13.75%,9.03%
+"Proposed (Scheduled GRL, lambda_max=0.5)",3.37%,8.62%,3.98%,9.07%,10.40%,7.03%
+"Proposed (Fixed GRL, lambda=0.5)",4.21%,6.28%,3.74%,9.76%,9.13%,6.02%
+Proposed (Advanced: GRL + RawBoost),3.10%,4.09%,2.84%,4.21%,8.70%,5.86%

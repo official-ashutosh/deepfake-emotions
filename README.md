@@ -175,12 +175,21 @@ deepfake-emotions/
 │   └── metrics.py                    # EER, bootstrap 95% CIs, emotion std sigma
 ├── scripts/                          # Automated pipelines & benchmarks
 │   ├── train_complete_pipeline.py    # End-to-end training, eval, probing, and git push
+│   ├── evaluate_all_models.py        # Single-pass GPU evaluation across all 5 core models
+│   ├── compare_baseline_paper.py     # Baseline paper (Zhao et al., 2024) comparison
+│   ├── build_notebook.py             # Notebook generator for full EmoFake benchmark
 │   ├── build_manifest.py             # Manifest builder with strict unseen isolation
 │   ├── download_datasets.py          # Dataset acquisition & verification
 │   ├── run_lambda_sweep.py           # Lambda parameter sweep
 │   └── run_multi_seed_and_tables.py  # Multi-seed benchmarking & CSV table generation
+├── notebooks/                        # Executed Jupyter notebooks with inline outputs
+│   └── emofake_complete_comparison.ipynb # Full RTX 4060 benchmark & baseline comparison
 ├── analysis/                         # Visualization routines and exported figures
 │   ├── visualize.py                  # High-resolution plotting script
+│   ├── baseline_vs_proposed_global_eer.png   # Global EER & sigma vs baseline paper
+│   ├── baseline_vs_proposed_per_emotion.png  # Per-emotion EER vs baseline paper
+│   ├── baseline_vs_proposed_per_system.png   # Unseen S3–S7 EER vs baseline paper
+│   ├── training_curves_comparison.png        # Training spoof & emotion loss curves
 │   ├── tsne_with_grl.png             # t-SNE of latent space with GRL
 │   ├── tsne_without_grl.png          # t-SNE of latent space without GRL
 │   ├── per_emotion_eer_bar.png       # Per-emotion error rate comparison
@@ -191,6 +200,10 @@ deepfake-emotions/
 │   ├── main_table.csv                # Primary performance summary
 │   ├── per_emotion_table.csv         # Per-emotion breakdown across models
 │   ├── per_system_table.csv          # Generalization across unseen systems S3–S7
+│   ├── baseline_paper_comparison.csv # Main comparison vs EmoFake baseline paper
+│   ├── baseline_paper_per_emotion.csv# Per-emotion comparison vs baseline paper
+│   ├── baseline_paper_per_system.csv # Unseen S3–S7 comparison vs baseline paper
+│   ├── baseline_paper_comparison.md  # Baseline paper comparison report
 │   ├── ablation_table.csv            # Complete 7-ablation comparison
 │   └── RESULTS.md                    # Detailed findings, analysis & negative results
 ├── train.py                          # Unified training entry point
@@ -270,6 +283,17 @@ Evaluated across **20,030 test utterances** (14,000 fakes from unseen systems S3
 - **Ablation 2 (without GRL)**: Linear emotion probe achieves **42.01%** accuracy (more than double the ~20% random chance level), confirming that the latent space $z$ strongly retains paralinguistic emotion cues when no adversarial mechanism is applied.
 - **Proposed Models (with GRL)**: Adversarial domain adaptation forces probe accuracy down to **30.35%** (Advanced GRL + RawBoost), **32.66%** (Scheduled GRL), and **32.91%** (Fixed GRL), proving that the encoder actively unlearns emotion representations while preserving spoof artifacts.
 
+#### Comparison Against EmoFake Baseline Paper (Zhao et al., CCL 2024)
+Evaluated on the identical **20,030-sample unseen test set (`S3–S7`)** across all 5 emotions:
+
+| Model | Training Regime | Detection Accuracy (%) | Global EER (%) | 95% CI | Emotion Mean EER (%) | Emotion $\sigma$ (%) | Rel. EER Reduction vs Best Baseline |
+|---|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| **Baseline Paper: AASIST** | ASVspoof 2019 LA (Zero-Shot) | 83.69% | 16.32% | [15.78%, 16.81%] | 15.81% | 3.04% | -8.6% |
+| **Baseline Paper: AASIST-L** | ASVspoof 2019 LA (Zero-Shot) | 84.97% | 15.03% | [14.51%, 15.48%] | 14.51% | 2.75% | +0.0% |
+| **Proposed (Advanced: GRL + RawBoost)** | EmoFake S1–S2 (GRL + RawBoost) | **96.07%** | **4.23%** | **[3.91%, 4.56%]** | **4.59%** | **2.12%** | **+71.9%** |
+
+See [`results/baseline_paper_comparison.md`](results/baseline_paper_comparison.md) and [`notebooks/emofake_complete_comparison.ipynb`](notebooks/emofake_complete_comparison.ipynb) for complete tables, per-emotion/per-system breakdowns, and plots.
+
 ---
 
 ## 10. Reproduction Commands
@@ -297,6 +321,8 @@ python probe.py --checkpoint runs/proposed_grl_scheduled/best.pt --manifest data
 ### 5. Generate Comparison Against EmoFake Baseline Paper (Zhao et al., 2024)
 ```bash
 python scripts/compare_baseline_paper.py
+# Or run the full interactive benchmark notebook:
+jupyter nbconvert --to notebook --execute --inplace notebooks/emofake_complete_comparison.ipynb
 ```
 
 ---

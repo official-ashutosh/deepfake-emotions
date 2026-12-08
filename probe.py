@@ -24,9 +24,13 @@ from models.factory import create_model
 def extract_all_embeddings_and_emotions(model: torch.nn.Module,
                                        dataset: AudioSpoofEmotionDataset,
                                        device: torch.device,
-                                       batch_size: int = 16) -> Tuple[np.ndarray, np.ndarray]:
+                                       batch_size: int = 16,
+                                       num_workers: int = 4) -> Tuple[np.ndarray, np.ndarray]:
     model.eval()
-    loader = DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=0)
+    dl_kwargs = {"num_workers": num_workers, "pin_memory": torch.cuda.is_available()}
+    if num_workers > 0:
+        dl_kwargs["persistent_workers"] = True
+    loader = DataLoader(dataset, batch_size=batch_size, shuffle=False, **dl_kwargs)
     
     embeddings = []
     emotion_labels = []

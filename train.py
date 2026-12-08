@@ -227,14 +227,18 @@ def run_training(config: Dict[str, Any], output_dir: Path, seed: int = 42) -> Di
     # DataLoaders
     batch_size = config.get("train", {}).get("batch_size", 16)
     use_balanced = data_cfg.get("balanced_batch", True)
+    num_workers = int(data_cfg.get("num_workers", 0))
+    dl_kwargs = {"num_workers": num_workers, "pin_memory": torch.cuda.is_available()}
+    if num_workers > 0:
+        dl_kwargs["persistent_workers"] = True
 
     if use_balanced and len(train_ds) >= batch_size:
         sampler = BalancedBatchSampler(train_ds, batch_size=batch_size)
-        train_loader = DataLoader(train_ds, batch_sampler=sampler, num_workers=0, pin_memory=True)
+        train_loader = DataLoader(train_ds, batch_sampler=sampler, **dl_kwargs)
     else:
-        train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, num_workers=0, pin_memory=True)
+        train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, **dl_kwargs)
 
-    dev_loader = DataLoader(dev_ds, batch_size=batch_size, shuffle=False, num_workers=0, pin_memory=True)
+    dev_loader = DataLoader(dev_ds, batch_size=batch_size, shuffle=False, **dl_kwargs)
 
     # Initialize model
     model = create_model(model_name, config, device)

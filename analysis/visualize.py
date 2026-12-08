@@ -248,3 +248,48 @@ def plot_per_system_comparison_bar(results_dict: Dict[str, Dict[str, float]], ou
     fig.savefig(output_path, dpi=300)
     plt.close(fig)
     print(f"Saved Per-System EER comparison chart to {output_path}")
+
+
+def plot_training_curves_comparison(histories: Dict[str, "pd.DataFrame"], output_path: Path):
+    """
+    Plot training spoof loss and emotion loss trajectories across baseline and proposed models.
+    histories: {model_name: DataFrame with columns ['epoch', 'train_loss_spoof', 'train_loss_emotion', 'train_lambda']}
+    """
+    if not histories:
+        return
+
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+    colors = [
+        "#c44e52", "#dd8452", "#da8bc3",
+        "#4c72b0", "#55a868", "#8172b3", "#64b5cd", "#8c8c8c"
+    ]
+
+    for idx, (name, df) in enumerate(histories.items()):
+        if df.empty:
+            continue
+        color = colors[idx % len(colors)]
+        ls = "--" if "Baseline" in name else "-"
+        axes[0].plot(df["epoch"], df["train_loss_spoof"], marker="o", markersize=3,
+                     linewidth=2.0, linestyle=ls, color=color, label=name)
+        if "train_loss_emotion" in df.columns and df["train_loss_emotion"].abs().sum() > 0:
+            axes[1].plot(df["epoch"], df["train_loss_emotion"], marker="s", markersize=3,
+                         linewidth=2.0, linestyle=ls, color=color, label=name)
+
+    axes[0].set_title("Training Spoof Loss Convergence", fontsize=12, fontweight="bold")
+    axes[0].set_xlabel("Epoch", fontsize=11)
+    axes[0].set_ylabel("Cross-Entropy Spoof Loss", fontsize=11)
+    axes[0].grid(True, linestyle="--", alpha=0.6)
+    axes[0].legend(fontsize=8, frameon=True)
+
+    axes[1].set_title("Adversarial Emotion Loss Trajectory", fontsize=12, fontweight="bold")
+    axes[1].set_xlabel("Epoch", fontsize=11)
+    axes[1].set_ylabel("Cross-Entropy Emotion Loss", fontsize=11)
+    axes[1].grid(True, linestyle="--", alpha=0.6)
+    if axes[1].get_lines():
+        axes[1].legend(fontsize=8, frameon=True)
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=300)
+    plt.close(fig)
+    print(f"Saved Training Curves comparison to {output_path}")

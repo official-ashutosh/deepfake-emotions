@@ -27,6 +27,7 @@ Usage:
 import sys
 import json
 import time
+import shutil
 import argparse
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -96,32 +97,7 @@ ZERO_SHOT_BASELINES = [
     },
 ]
 
-RETRAINED_BASELINES = [
-    {
-        "name": "Baseline Paper: AASIST (EmoFake Retrained)",
-        "short_name": "baseline_aasist_emofake",
-        "config": "configs/baseline_aasist_emofake.yaml",
-        "ckpt": "runs/baseline_aasist_emofake/best.pt",
-        "training_regime": "EmoFake S1-S2 (Retrained)",
-        "group": "baseline",
-    },
-    {
-        "name": "Baseline Paper: AASIST-L (EmoFake Retrained)",
-        "short_name": "baseline_aasist_l_emofake",
-        "config": "configs/baseline_aasist_l_emofake.yaml",
-        "ckpt": "runs/baseline_aasist_l_emofake/best.pt",
-        "training_regime": "EmoFake S1-S2 (Retrained)",
-        "group": "baseline",
-    },
-    {
-        "name": "Baseline Paper: RawNet2 (EmoFake Retrained)",
-        "short_name": "baseline_rawnet2_emofake",
-        "config": "configs/baseline_rawnet2_emofake.yaml",
-        "ckpt": "runs/baseline_rawnet2_emofake/best.pt",
-        "training_regime": "EmoFake S1-S2 (Retrained)",
-        "group": "baseline",
-    },
-]
+RETRAINED_BASELINES: List[Dict[str, Any]] = []
 
 PROPOSED_MODELS = [
     {
@@ -307,6 +283,53 @@ def load_cached_eval(eval_json_path: Path) -> Optional[Dict[str, Any]]:
     return None
 
 
+def sync_checkpoints_to_drive(
+    drive_root: Path,
+    entries: List[Dict[str, Any]],
+) -> List[Path]:
+    """
+    Persist trained model checkpoints, pretrained baseline weights, configs,
+    histories, probe outputs, and eval JSONs to a Drive checkpoint directory
+    (e.g., local 'checkpoints/' or Colab '/content/drive/MyDrive/deepfake-emotions/checkpoints').
+    """
+    drive_root = Path(drive_root)
+    drive_root.mkdir(parents=True, exist_ok=True)
+    copied_files: List[Path] = []
+    artifacts = ["best.pt", "last.pt", "config.yaml", "history.csv", "eval_test.json", "probe_results.json"]
+
+    for entry in entries:
+        short_name = entry.get("short_name", "unknown")
+        group = entry.get("group", "other")
+        dest_dir = drive_root / group / short_name
+        dest_dir.mkdir(parents=True, exist_ok=True)
+
+        # Copy run directory artifacts if present
+        run_dir = None
+        if entry.get("ckpt_path") is not None:
+            run_dir = Path(entry["ckpt_path"]).parent
+        elif entry.get("eval_json") is not None:
+            run_dir = Path(entry["eval_json"]).parent
+
+        if run_dir is not None and run_dir.exists():
+            for fname in artifacts:
+                src = run_dir / fname
+                if src.exists():
+                    dst = dest_dir / fname
+                    shutil.copy2(src, dst)
+                    copied_files.append(dst)
+
+        # Copy zero-shot pretrained weights if applicable
+        if entry.get("weights"):
+            w_src = PROJECT_ROOT / entry["weights"]
+            if w_src.exists():
+                w_dst = dest_dir / w_src.name
+                shutil.copy2(w_src, w_dst)
+                copied_files.append(w_dst)
+
+    print(f"Synced {len(copied_files)} checkpoint/artifact files to drive directory: {drive_root}")
+    return copied_files
+
+
 def load_probe_accuracy(spec: Dict[str, Any], ckpt_path: Optional[Path], manifest_path: Path, run_probe: bool) -> str:
     """Return formatted linear emotion probe accuracy if available or requested."""
     probe_file = spec.get("probe_file")
@@ -452,6 +475,7 @@ def main():
     parser.add_argument("--skip-retrain", action="store_true", help="Do not train missing EmoFake-retrained baselines")
     parser.add_argument("--with-probe", action="store_true", help="Also run linear emotion probing for baselines")
     parser.add_argument("--force", action="store_true", help="Re-run evaluation even if cached eval_test.json exists")
+    parser.add_argument("--drive-dir", type=str, default="checkpoints", help="Drive directory to save checkpoints")
     args = parser.parse_args()
 
     manifest_p = (PROJECT_ROOT / args.manifest).resolve() if not Path(args.manifest).is_absolute() else Path(args.manifest)
@@ -635,6 +659,10 @@ def main():
     plot_baseline_comparison_bars(bar_records, analysis_dir / "baseline_vs_proposed_global_eer.png")
     plot_per_emotion_eer_bar(emo_plot_dict, analysis_dir / "baseline_vs_proposed_per_emotion.png")
     plot_per_system_comparison_bar(sys_plot_dict, analysis_dir / "baseline_vs_proposed_per_system.png")
+
+    # 7. Save Checkpoints & Artifacts to Drive Directory
+    drive_p = (PROJECT_ROOT / args.drive_dir).resolve() if not Path(args.drive_dir).is_absolute() else Path(args.drive_dir)
+    sync_checkpoints_to_drive(drive_p, evaluated_entries)
 
     print("\nBaseline paper comparison artifacts generated successfully!")
 

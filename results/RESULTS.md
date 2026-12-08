@@ -66,12 +66,12 @@ The evaluation test set contains zero training voice conversion systems; all syn
 | **Proposed Model** (Advanced GRL + RawBoost) | 19.17% | **1.00% (99.00% Acc)** | **0.32% (99.68% Acc)** | **0.75% (99.25% Acc)** | **1.90% (98.10% Acc)** |
 
 ### Key Findings on Open-Set Generalization:
-- Without GRL (Ablation 2), multi-task emotion learning degrades open-set detection dramatically across S4 (8.14%), S5 (9.21%), S6 (5.93%), and S7 (9.39%).
+- Without GRL (Ablation 2), multi-task emotion learning degrades open-set detection dramatically across S4 (8.19%), S5 (9.07%), S6 (5.97%), and S7 (9.14%).
 - With the Advanced GRL + RawBoost model, unseen system error rates drop to sub-1% levels:
-  - **S4 (CycleGAN-VC3)**: **0.97% EER** (**99.03% detection accuracy**)
+  - **S4 (CycleGAN-VC3)**: **1.00% EER** (**99.00% detection accuracy**)
   - **S5 (Blow)**: **0.32% EER** (**99.68% detection accuracy**)
-  - **S6 (QuickVC)**: **0.71% EER** (**99.29% detection accuracy**)
-  - **S7 (DDDM-VC)**: **1.82% EER** (**98.18% detection accuracy**)
+  - **S6 (QuickVC)**: **0.75% EER** (**99.25% detection accuracy**)
+  - **S7 (DDDM-VC)**: **1.90% EER** (**98.10% detection accuracy**)
 
 ---
 
@@ -89,3 +89,22 @@ To confirm whether adversarial GRL training successfully purges emotion informat
 ### Probing Conclusion:
 - In the non-adversarial model, emotion is readily recoverable from $z$ with **42.01% accuracy** (more than 2x random chance).
 - In the Advanced GRL model, adversarial backpropagation suppresses emotion recoverability down to **30.35%**, validating that the latent space has successfully disentangled spoof cues from emotional paralinguistics.
+
+---
+
+## 6. Comparison Against EmoFake Baseline Paper (Zhao et al., CCL 2024)
+
+We benchmarked our models directly against the baseline paper models (**Zhao et al., "EmoFake: An Initial Dataset for Emotion Fake Audio Detection," CCL 2024, `arXiv:2211.05363`**) on the identical 20,030-sample unseen EmoFake test partition (`S3–S7`):
+
+| Model | Training Regime | Accuracy (%) | Global EER (%) | 95% CI | Emotion Mean EER (%) | Emotion $\sigma$ (%) | Rel. EER Reduction vs Best Baseline |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Baseline Paper: AASIST** | ASVspoof 2019 LA (Zero-Shot) | 83.69% | 16.32% | [15.78%, 16.81%] | 15.81% | 3.04% | -8.6% |
+| **Baseline Paper: AASIST-L** | ASVspoof 2019 LA (Zero-Shot) | 84.97% | 15.03% | [14.51%, 15.48%] | 14.51% | 2.75% | +0.0% |
+| **Ablation 1** (No Emotion Head) | EmoFake S1–S2 (CNN-BiLSTM) | 93.11% | 6.90% | [6.53%, 7.21%] | 6.93% | 2.30% | +54.1% |
+| **Ablation 2** (Emotion Head, No GRL) | EmoFake S1–S2 (Multi-Task) | 89.55% | 10.45% | [10.00%, 10.88%] | 10.02% | 3.80% | +30.5% |
+| **Proposed** (Scheduled GRL, $\lambda_{\max}=0.5$) | EmoFake S1–S2 (DANN GRL) | 92.75% | 7.26% | [6.92%, 7.58%] | 7.09% | 2.85% | +51.7% |
+| **Proposed** (Fixed GRL, $\lambda=0.5$) | EmoFake S1–S2 (Fixed GRL) | 93.03% | 6.98% | [6.63%, 7.31%] | 6.62% | 2.46% | +53.5% |
+| **Proposed (Advanced: GRL + RawBoost)** | EmoFake S1–S2 (GRL + RawBoost) | **96.07%** | **4.23%** | **[3.91%, 4.56%]** | **4.59%** | **2.12%** | **+71.9%** |
+
+- **71.9% Relative EER Reduction**: Our `Proposed (Advanced: GRL + RawBoost)` model lowers Global EER from **15.03%** (`AASIST-L` zero-shot baseline) and **16.32%** (`AASIST` zero-shot baseline) down to **4.23%** (**96.07% accuracy**), while also cutting cross-emotion dispersion $\sigma$ by **22.7%** (`2.75%` → `2.12%`).
+- Full comparison tables, per-emotion/per-system breakdowns, and figures are available in [baseline_paper_comparison.md](baseline_paper_comparison.md) and [notebooks/emofake_complete_comparison.ipynb](../notebooks/emofake_complete_comparison.ipynb).

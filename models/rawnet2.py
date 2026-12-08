@@ -72,9 +72,8 @@ class SincConv(nn.Module):
         self.mel = filbandwidthsf
         self.hsupp = torch.arange(-(self.kernel_size - 1) / 2,
                                   (self.kernel_size - 1) / 2 + 1)
-        self.band_pass = torch.zeros(self.out_channels, self.kernel_size)
-
-    def forward(self, x):
+        band_pass = torch.zeros(self.out_channels, self.kernel_size)
+        hamming = torch.tensor(np.hamming(self.kernel_size), dtype=torch.float32)
         for i in range(len(self.mel) - 1):
             fmin = self.mel[i]
             fmax = self.mel[i + 1]
@@ -84,17 +83,17 @@ class SincConv(nn.Module):
                 2 * fmin * self.hsupp / self.sample_rate)
             hideal = hHigh - hLow
 
-            self.band_pass[i, :] = Tensor(np.hamming(
-                self.kernel_size)) * Tensor(hideal)
+            band_pass[i, :] = hamming * torch.as_tensor(hideal, dtype=torch.float32)
 
-        band_pass_filter = self.band_pass.to(x.device)
+        self.register_buffer(
+            "band_pass",
+            band_pass.view(self.out_channels, 1, self.kernel_size)
+        )
 
-        self.filters = (band_pass_filter).view(self.out_channels, 1,
-                                               self.kernel_size)
-
+    def forward(self, x):
         return F.conv1d(
             x,
-            self.filters,
+            self.band_pass,
             stride=self.stride,
             padding=self.padding,
             dilation=self.dilation,
